@@ -25,13 +25,26 @@ const jsonLd = [
     url: `${SITE.url}/`,
     description: SITE.description,
     inLanguage: "en-US",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${SITE.url}/blog?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
   },
   {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE.name,
     url: `${SITE.url}/`,
-    logo: `${SITE.url}/favicon.svg`,
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE.url}/logo.png`,
+      width: 512,
+      height: 512,
+    },
   },
 ];
 ---
@@ -99,7 +112,7 @@ const jsonLd = [
           <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">All articles &rarr;</a>
         </div>
         <div class="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-          {start.map((post) => <PostCard post={post} />)}
+          {start.map((post, index) => <PostCard post={post} eager={index === 0} />)}
         </div>
       </section>
     )
@@ -112,7 +125,7 @@ const jsonLd = [
         <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">Browse the archive &rarr;</a>
       </div>
       <div class="mt-8">
-        {latest.map((post) => <PostCard post={post} variant="list" />)}
+        {latest.map((post) => <PostCard post={post} variant="list" headingLevel="h3" />)}
       </div>
     </div>
   </section>

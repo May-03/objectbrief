@@ -2,12 +2,22 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { SITE, authors } from "../lib/blog-data.js";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE.url}/` },
+    { "@type": "ListItem", position: 2, name: "About", item: `${SITE.url}/about` },
+  ],
+};
 ---
 
 <BaseLayout
   title={`About - ${SITE.name}`}
   description={`About ${SITE.name}: practical sourcing intelligence for product buyers.`}
   canonical="/about"
+  jsonLd={jsonLd}
 >
   <div class="mx-auto max-w-3xl px-5 py-12">
     <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "About" }]} />
@@ -24,7 +34,7 @@ import { SITE, authors } from "../lib/blog-data.js";
         {SITE.name} began as a folder of notes from years of buying product overseas &mdash; supplier vetting checklists, MOQ notes, certification files, and the occasional story of an order gone sideways. We started publishing it here because the advice we kept reusing deserves to be written down once, properly.
       </p>
       <p>
-        The site is independent and reader-funded through affiliate links. We only recommend products and suppliers we would use ourselves, and every article that contains an affiliate link says so. There are no trackers, no pop-ups, and no sponsored placements.
+        The site is independent and reader-funded through affiliate links. We only recommend products and suppliers we would use ourselves, and every article that contains an affiliate link says so. There are no display ads, no pop-ups, and no sponsored placements &mdash; we use only aggregate Google Analytics 4 traffic metrics, as detailed in our <a href="/privacy">privacy policy</a>.
       </p>
       <h2 id="what-we-publish">What we publish</h2>
       <p>

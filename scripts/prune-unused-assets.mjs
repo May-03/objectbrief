@@ -1,8 +1,12 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
-const distDir = "dist";
-const astroAssetsDir = join(distDir, "_astro");
+const candidateAssetDirs = [
+  "dist/_astro",
+  "dist/client/_astro",
+  ".vercel/output/static/_astro",
+];
+
 const referenceExtensions = new Set([
   ".css",
   ".html",
@@ -26,8 +30,11 @@ const walk = (dir) =>
     return entry.isDirectory() ? walk(path) : [path];
   });
 
-if (existsSync(astroAssetsDir)) {
-  const references = walk(distDir)
+for (const astroAssetsDir of candidateAssetDirs) {
+  if (!existsSync(astroAssetsDir)) continue;
+
+  const rootDir = dirname(astroAssetsDir);
+  const references = walk(rootDir)
     .filter((file) => referenceExtensions.has(extensionOf(file)))
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");

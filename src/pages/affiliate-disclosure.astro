@@ -3,12 +3,22 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { SITE } from "../lib/blog-data.js";
 import { CONTACT } from "../config/theme.config.ts";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE.url}/` },
+    { "@type": "ListItem", position: 2, name: "Affiliate disclosure", item: `${SITE.url}/affiliate-disclosure` },
+  ],
+};
 ---
 
 <BaseLayout
   title={`Affiliate disclosure - ${SITE.name}`}
   description={`How affiliate links work on ${SITE.name}: when we may earn a commission, how we keep recommendations honest, and how you can tell when an article contains affiliate links.`}
   canonical="/affiliate-disclosure"
+  jsonLd={jsonLd}
 >
   <div class="mx-auto max-w-3xl px-5 py-12">
     <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Affiliate disclosure" }]} />

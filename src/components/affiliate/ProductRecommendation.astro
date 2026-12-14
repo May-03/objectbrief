@@ -70,11 +70,9 @@ const facts = [
   moq ? `MOQ: ${moq}` : null,
 ].filter((fact): fact is string => Boolean(fact));
 
-// Product photos are square, so the image is kept square inside the column
-// instead of being stretched down its full height: cover-filling a tall column
-// zoomed the photo until the product was cut off at the sides, and containing
-// it in the same box shrank the product to a thumbnail with bands of white.
-const imageFit = "product-image object-cover";
+// Product photos are square on clean backgrounds, so keep them contained
+// inside their box rather than cropping into a narrow strip on mobile.
+const imageFit = "product-image object-contain";
 
 // The image is `w-full` with an automatic height, so the browser works out the
 // placeholder box from these two attributes before the file arrives. Declaring
@@ -95,6 +93,7 @@ const [imageWidth, imageHeight] = (image && PRODUCT_IMAGE_SIZE[image]) || [700, 
             width={imageWidth}
             height={imageHeight}
             loading="lazy"
+            decoding="async"
             class={imageFit}
           />
         </div>
@@ -133,7 +132,7 @@ const [imageWidth, imageHeight] = (image && PRODUCT_IMAGE_SIZE[image]) || [700, 
           target="_blank"
           rel="sponsored noopener noreferrer"
           data-placement="inline-card"
-          class="affiliate-cta inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold leading-5 text-primary-foreground no-underline transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          class="affiliate-cta inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold leading-5 text-primary-foreground no-underline transition-opacity hover:opacity-90"
         >
           {buttonText}
           <svg
@@ -161,14 +160,16 @@ const [imageWidth, imageHeight] = (image && PRODUCT_IMAGE_SIZE[image]) || [700, 
 <style>
   .product-image {
     width: 100%;
-    height: 10rem;
-    aspect-ratio: auto;
+    height: auto;
+    max-height: 16rem;
+    aspect-ratio: 1 / 1;
   }
   @media (min-width: 640px) {
     .product-image {
       position: static;
       width: 100%;
       height: auto;
+      max-height: none;
       aspect-ratio: 1 / 1;
     }
   }

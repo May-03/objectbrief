@@ -15,6 +15,7 @@ affiliateDisclosure: true
 import AffiliateProductCard from "../../../components/affiliate/ProductRecommendation.astro";
 import AffiliateEndCta from "../../../components/affiliate/AffiliateEndCta.astro";
 
+import { Image } from "astro:assets";
 import measureImg from "./measure.jpg";
 import appliedImg from "./applied.jpg";
 import ShrinkCalculator from "../../../components/ShrinkCalculator.astro";
@@ -47,7 +48,7 @@ Measure the maximum outside diameter across the part of the closure/container as
 
 This matters because a cap may have a flange, rib, shoulder, dropper-bulb base, or decorative overhang that is wider than the nominal neck. If you measure a narrower point, the band can look correct on paper but fail to slide into position.
 
-<img src={measureImg.src} alt="Measuring a bottle neck area with a flexible tape, the way you would check circumference for a shrink band." width={measureImg.width} height={measureImg.height} loading="lazy" />
+<Image src={measureImg} alt="Measuring a bottle neck area with a flexible tape, the way you would check circumference for a shrink band." widths={[480, 720, 1120]} sizes="(min-width: 640px) 560px, calc(100vw - 40px)" format="webp" quality={78} loading="lazy" decoding="async" />
 
 ### Do not substitute the nominal neck finish
 
@@ -79,7 +80,7 @@ The required height therefore depends on closure height and container geometry, 
 
 Measure from the top of the area you want the band to cover to the lower point where the band should grip the container. Then compare that height with the supplier's available cut lengths. Remember that some of the film may fold or lip over the top edge as it shrinks — account for this when choosing between available band heights.
 
-<img src={appliedImg.src} alt="Shrink bands applied over bottle necks in a packed bottle, showing the overlap onto the neck below the cap." width={appliedImg.width} height={appliedImg.height} loading="lazy" />
+<Image src={appliedImg} alt="Shrink bands applied over bottle necks in a packed bottle, showing the overlap onto the neck below the cap." widths={[480, 720, 1120]} sizes="(min-width: 640px) 560px, calc(100vw - 40px)" format="webp" quality={78} loading="lazy" decoding="async" />
 
 ## Worked Examples: From Measurement to Candidate Size
 

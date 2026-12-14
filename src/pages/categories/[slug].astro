@@ -12,6 +12,15 @@ export function getStaticPaths() {
 
 const { category } = Astro.props;
 const list = await postsByCategory(category.slug);
+const pageSize = 20;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE.url}/` },
+    { "@type": "ListItem", position: 2, name: category.name, item: `${SITE.url}/categories/${category.slug}` },
+  ],
+};
 ---
 
 <BaseLayout
@@ -19,7 +28,16 @@ const list = await postsByCategory(category.slug);
   description={category.blurb ?? `Writing in ${category.name} on ${SITE.name}.`}
   canonical={`/categories/${category.slug}`}
   noindex={list.length < MIN_INDEXABLE_POSTS}
+  jsonLd={jsonLd}
 >
+  <noscript>
+    <style>
+      [data-paginated-list] [data-post-card][hidden] {
+        display: grid !important;
+      }
+    </style>
+  </noscript>
+
   <div class="mx-auto max-w-6xl px-5 py-12">
     <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Categories" }, { label: category.name }]} />
     <header class="mt-6 border-b border-border pb-8">
@@ -32,14 +50,34 @@ const list = await postsByCategory(category.slug);
     </header>
 
     <div class="grid gap-12 lg:grid-cols-[1fr_280px]">
-      <div>
+      <div data-paginated-list data-page-size={pageSize}>
         {
           list.length === 0 ? (
             <div class="mt-12 rounded-md border border-dashed border-border py-20 text-center">
               <p class="text-muted-foreground">No posts yet in this category.</p>
             </div>
           ) : (
-            list.map((post) => <PostCard post={post} variant="list" />)
+            <>
+              {list.map((post, index) => (
+                <PostCard
+                  post={post}
+                  variant="list"
+                  hidden={index >= pageSize}
+                  eager={index === 0}
+                />
+              ))}
+              {list.length > pageSize && (
+                <div data-list-more-wrap class="mt-10 text-center">
+                  <button
+                    type="button"
+                    data-list-more
+                    class="rounded-md border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted"
+                  >
+                    Show more ({list.length - pageSize} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           )
         }
       </div>
@@ -47,3 +85,26 @@ const list = await postsByCategory(category.slug);
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  const container = document.querySelector("[data-paginated-list]");
+  if (container) {
+    const pageSize = Number.parseInt(container.getAttribute("data-page-size") || "20", 10) || 20;
+    const cards = [...container.querySelectorAll("[data-post-card]")];
+    const wrap = container.querySelector("[data-list-more-wrap]");
+    const btn = container.querySelector("[data-list-more]");
+    let shown = Math.min(cards.length, pageSize);
+
+    const update = () => {
+      cards.forEach((card, i) => (card.hidden = i >= shown));
+      const remaining = cards.length - shown;
+      if (wrap) wrap.hidden = remaining <= 0;
+      if (btn) btn.textContent = `Show more (${remaining} remaining)`;
+    };
+
+    btn?.addEventListener("click", () => {
+      shown = Math.min(cards.length, shown + pageSize);
+      update();
+    });
+  }
+</script>

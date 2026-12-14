@@ -18,6 +18,7 @@ import {
   relatedPosts,
   adjacentPosts,
   normalizePost,
+  stripMdxProse,
 } from "../../lib/blog-data.js";
 
 export async function getStaticPaths() {
@@ -47,15 +48,16 @@ const socialImage = post.thumbnail
       src: post.thumbnail,
       width: 1200,
       height: 630,
-      format: "webp",
-      quality: 78,
+      format: "jpeg",
+      quality: 80,
     })
   : undefined;
 const thumbnailUrl = socialImage ? new URL(socialImage.src, SITE.url).toString() : undefined;
 const shareUrl = canonicalUrl;
 const authorUrl = author ? new URL(`/authors/${author.slug}`, SITE.url).toString() : undefined;
 const hasAmazonLinks = /amazon\.com|link\.amazon|amzn\.to/.test(entry.body ?? "");
-const wordCount = (entry.body ?? "").split(/\s+/).filter(Boolean).length;
+const wordCount = stripMdxProse(entry.body ?? "").split(/\s+/).filter(Boolean).length;
+const ogImageAlt = post.thumbnailAlt || post.imageCredit?.caption || post.title;
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -66,7 +68,17 @@ const jsonLd = [
     dateModified: post.updated || post.date,
     image: thumbnailUrl ? [thumbnailUrl] : undefined,
     author: author ? { "@type": "Person", name: author.name, url: authorUrl } : undefined,
-    publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
+    publisher: {
+      "@type": "Organization",
+      name: SITE.name,
+      url: SITE.url,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE.url}/logo.png`,
+        width: 512,
+        height: 512,
+      },
+    },
     mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
     articleSection: category?.name,
     keywords: post.tags.join(", ") || undefined,
@@ -97,14 +109,22 @@ const jsonLd = [
   canonical={canonical}
   ogType="article"
   ogImage={socialImage?.src}
+  ogImageAlt={ogImageAlt}
+  ogImageWidth={socialImage ? 1200 : undefined}
+  ogImageHeight={socialImage ? 630 : undefined}
+  author={author?.name}
   jsonLd={jsonLd}
   publishedTime={post.date}
   modifiedTime={post.updated || post.date}
   section={category?.name}
   flushFooter
 >
-  <div class="fixed left-0 right-0 top-0 z-50 h-0.5 bg-transparent">
-    <div data-reading-progress class="h-full bg-primary transition-[width] duration-75" style="width: 0%"></div>
+  <div class="pointer-events-none fixed left-0 right-0 top-0 z-50 h-0.5 bg-transparent" aria-hidden="true">
+    <div
+      data-reading-progress
+      class="h-full w-full origin-left bg-primary will-change-transform"
+      style="transform: scaleX(0)"
+    ></div>
   </div>
 
   <article class="mx-auto max-w-6xl px-5 py-10">
@@ -154,6 +174,9 @@ const jsonLd = [
               src={post.thumbnail}
               alt={post.thumbnailAlt || post.imageCredit?.caption || ""}
               class="w-full"
+              loading="eager"
+              fetchpriority="high"
+              decoding="sync"
               widths={compactCover ? [360, 480, 960] : [640, 672, 1024, 1600]}
               sizes={compactCover ? "(min-width: 520px) 480px, calc(100vw - 40px)" : "(min-width: 1024px) 672px, calc(100vw - 40px)"}
               format="webp"
@@ -235,18 +258,19 @@ const jsonLd = [
 
         <div class="mt-8 flex flex-wrap items-center gap-3 border-y border-border py-4">
           <span class="text-sm font-medium uppercase tracking-wider text-muted-foreground">Share</span>
-          <a target="_blank" rel="noreferrer" aria-label="Share on X" data-share-twitter data-share-title={post.title} href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="twitter-x" class="h-4.5 w-4.5" /></a>
-          <a target="_blank" rel="noreferrer" aria-label="Share on LinkedIn" data-share-linkedin href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="linkedin" class="h-4.5 w-4.5" /></a>
-          <a target="_blank" rel="noreferrer" aria-label="Share on Facebook" data-share-facebook href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="facebook" class="h-4.5 w-4.5" /></a>
-          <a target="_blank" rel="noreferrer" aria-label="Share on Reddit" data-share-reddit href={`https://www.reddit.com/submit?url=${encodeURIComponent(shareUrl)}&title=${encodeURIComponent(post.title)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="reddit" class="h-4.5 w-4.5" /></a>
-          <a target="_blank" rel="noreferrer" aria-label="Share on WhatsApp" data-share-whatsapp href={`https://wa.me/?text=${encodeURIComponent(post.title + " " + shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="whatsapp" class="h-4.5 w-4.5" /></a>
-          <button type="button" data-copy-link class="ml-auto inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <a target="_blank" rel="noreferrer" aria-label="Share on X" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="twitter-x" class="h-4.5 w-4.5" /></a>
+          <a target="_blank" rel="noreferrer" aria-label="Share on LinkedIn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="linkedin" class="h-4.5 w-4.5" /></a>
+          <a target="_blank" rel="noreferrer" aria-label="Share on Facebook" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="facebook" class="h-4.5 w-4.5" /></a>
+          <a target="_blank" rel="noreferrer" aria-label="Share on Reddit" href={`https://www.reddit.com/submit?url=${encodeURIComponent(shareUrl)}&title=${encodeURIComponent(post.title)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="reddit" class="h-4.5 w-4.5" /></a>
+          <a target="_blank" rel="noreferrer" aria-label="Share on WhatsApp" href={`https://wa.me/?text=${encodeURIComponent(post.title + " " + shareUrl)}`} class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"><Icon name="whatsapp" class="h-4.5 w-4.5" /></a>
+          <button type="button" data-copy-link={shareUrl} class="ml-auto inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
             <span data-copy-ready class="inline-flex items-center gap-2"><Icon name="copy" class="h-4 w-4" /> Copy link</span>
             <span data-copy-done class="inline-flex items-center gap-2" hidden><Icon name="check" class="h-4 w-4" /> Copied</span>
           </button>
+          <span data-copy-status class="sr-only" role="status" aria-live="polite"></span>
         </div>
 
-        <nav class="mt-12 grid gap-4 pt-8 sm:grid-cols-2">
+        <nav aria-label="Article pagination" class="mt-12 grid gap-4 pt-8 sm:grid-cols-2">
           {
             prev ? (
               <a href={`/blog/${prev.slug}`} class="group block">
@@ -294,33 +318,25 @@ const jsonLd = [
 
 <script>
   const progress = document.querySelector("[data-reading-progress]");
+  let progressFrame = 0;
   const updateProgress = () => {
+    progressFrame = 0;
     if (!progress) return;
     const root = document.documentElement;
     const total = root.scrollHeight - root.clientHeight;
-    progress.style.width = `${total > 0 ? (root.scrollTop / total) * 100 : 0}%`;
+    const ratio = total > 0 ? Math.min(1, Math.max(0, root.scrollTop / total)) : 0;
+    progress.style.transform = `scaleX(${ratio})`;
+  };
+  const scheduleProgress = () => {
+    if (progressFrame) return;
+    progressFrame = window.requestAnimationFrame(updateProgress);
   };
   updateProgress();
-  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("scroll", scheduleProgress, { passive: true });
+  window.addEventListener("resize", scheduleProgress, { passive: true });
 
   const copyIcon = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
   const checkIcon = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
-  const twitterShare = document.querySelector("[data-share-twitter]");
-  const linkedinShare = document.querySelector("[data-share-linkedin]");
-  const currentUrl = window.location.href;
-
-  if (twitterShare) {
-    const title = twitterShare.dataset.shareTitle || document.title;
-    twitterShare.setAttribute(
-      "href",
-      `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(currentUrl)}`,
-    );
-  }
-
-  linkedinShare?.setAttribute(
-    "href",
-    `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(currentUrl)}`,
-  );
 
   const writeClipboard = async (text) => {
     if (navigator.clipboard?.writeText) {
@@ -341,17 +357,23 @@ const jsonLd = [
   };
 
   const copyButton = document.querySelector("[data-copy-link]");
+  const copyStatus = document.querySelector("[data-copy-status]");
+  let copyTimer;
   copyButton?.addEventListener("click", async () => {
     try {
-      await writeClipboard(window.location.href);
+      const targetUrl = copyButton.getAttribute("data-copy-link") || window.location.href;
+      await writeClipboard(targetUrl);
       const ready = copyButton.querySelector("[data-copy-ready]");
       const done = copyButton.querySelector("[data-copy-done]");
       if (ready && done) {
         ready.hidden = true;
         done.hidden = false;
-        window.setTimeout(() => {
+        if (copyStatus) copyStatus.textContent = "Article link copied to clipboard.";
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(() => {
           ready.hidden = false;
           done.hidden = true;
+          if (copyStatus) copyStatus.textContent = "";
         }, 2000);
       }
     } catch (error) {}

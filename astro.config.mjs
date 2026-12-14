@@ -2,8 +2,9 @@ import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import vercel from "@astrojs/vercel";
 
-// Cloudflare Pages sets CF_PAGES=1 during builds. There the site is exported
-// as fully static HTML (no adapter); Vercel keeps the server build.
+// Cloudflare Pages sets CF_PAGES=1 during builds. Both Cloudflare and Vercel
+// statically prerender all pages/feeds; Vercel also runs the server adapter
+// for opt-out routes (export const prerender = false) like /api/subscribe.
 const onCloudflare = !!process.env.CF_PAGES;
 import tailwindcss from "@tailwindcss/vite";
 
@@ -15,7 +16,13 @@ const site =
 // markdown table links render bare (no rel="sponsored", no target="_blank").
 // Zero dependencies: a small recursive walk over the hast tree.
 function rehypeAffiliateLinks() {
-  const affiliateHosts = ["offer.alibaba.com"];
+  const affiliateHosts = [
+    "offer.alibaba.com",
+    "link.amazon",
+    "amzn.to",
+    "amazon.com",
+    "www.amazon.com",
+  ];
 
   const walk = (node) => {
     if (node && Array.isArray(node.children)) {
@@ -30,7 +37,7 @@ function rehypeAffiliateLinks() {
     } catch {
       return;
     }
-    if (!affiliateHosts.includes(url.hostname)) return;
+    if (!affiliateHosts.includes(url.hostname.toLowerCase())) return;
 
     const rel = new Set(
       String(node.properties.rel ?? "")
@@ -52,6 +59,8 @@ function rehypeAffiliateLinks() {
 
 export default defineConfig({
   site,
+  output: "static",
+  trailingSlash: "never",
   integrations: [
     mdx(),
     // Static export on Cloudflare: the newsletter API route needs a server,
@@ -80,6 +89,6 @@ export default defineConfig({
   // /blog/slug directly then, which is the form the canonical tags, the sitemap
   // and every internal link already use. Directory-index pages stay index.html.
   ...(onCloudflare
-    ? { output: "static", trailingSlash: "never", build: { format: "file" } }
-    : { output: "server", adapter: vercel() }),
+    ? { build: { format: "file" } }
+    : { adapter: vercel() }),
 });

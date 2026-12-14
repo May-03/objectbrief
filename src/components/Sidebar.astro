@@ -2,14 +2,22 @@
 import Icon from "./Icon.astro";
 import PostCard from "./PostCard.astro";
 import Newsletter from "./Newsletter.astro";
-import { categories, tags, popularPosts, sortedPosts, authors } from "../lib/blog-data.js";
+import {
+  categories,
+  usedTags,
+  starterGuides,
+  sortedPosts,
+  authors,
+  MIN_INDEXABLE_POSTS,
+} from "../lib/blog-data.js";
 
 const recent = (await sortedPosts()).slice(0, 4);
-const popular = await popularPosts();
+const popular = (await starterGuides()).slice(0, 4);
+const sidebarTags = (await usedTags()).filter((tag) => tag.count >= MIN_INDEXABLE_POSTS);
 const author = authors[0];
 ---
 
-<aside class="space-y-10">
+<aside class="space-y-10" aria-label="Sidebar">
   <div>
     <div class="flex items-center gap-3">
       <img src={author.avatar} alt="" width="40" height="40" class="h-10 w-10 rounded-full" />
@@ -22,7 +30,7 @@ const author = authors[0];
   </div>
 
   <div>
-    <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Categories</div>
+    <h2 class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Categories</h2>
     <ul class="mt-3 space-y-2 text-sm">
       {
         categories.map((category) => (
@@ -36,35 +44,43 @@ const author = authors[0];
     </ul>
   </div>
 
+  {
+    popular.length > 0 && (
+      <div>
+        <h2 class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Popular guides</h2>
+        <div class="mt-3 space-y-4">
+          {popular.map((post) => <PostCard post={post} variant="compact" headingLevel="h3" />)}
+        </div>
+      </div>
+    )
+  }
+
   <div>
-    <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Popular</div>
+    <h2 class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Recent</h2>
     <div class="mt-3 space-y-4">
-      {popular.map((post) => <PostCard post={post} variant="compact" />)}
+      {recent.map((post) => <PostCard post={post} variant="compact" headingLevel="h3" />)}
     </div>
   </div>
 
-  <div>
-    <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Recent</div>
-    <div class="mt-3 space-y-4">
-      {recent.map((post) => <PostCard post={post} variant="compact" />)}
-    </div>
-  </div>
-
-  <div>
-    <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Tags</div>
-    <div class="mt-3 flex flex-wrap gap-2">
-      {
-        tags.map((tag) => (
-          <a
-            href={`/tags/${tag.slug}`}
-            class="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary"
-          >
-            {tag.name}
-          </a>
-        ))
-      }
-    </div>
-  </div>
+  {
+    sidebarTags.length > 0 && (
+      <div>
+        <h2 class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Tags</h2>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            sidebarTags.map((tag) => (
+              <a
+                href={`/tags/${tag.slug}`}
+                class="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                {tag.name}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    )
+  }
 
   <Newsletter compact />
 

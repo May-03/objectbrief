@@ -70,6 +70,7 @@ const iconClass =
         type="button"
         data-theme-toggle
         aria-label="Toggle dark mode"
+        aria-pressed="false"
         class={iconClass}
       >
         <span data-theme-icon="moon"><Icon name="moon" class="h-4 w-4" /></span>
@@ -90,10 +91,11 @@ const iconClass =
   </div>
 
   <div id="site-search" data-search-panel class="border-t border-border/60 bg-background text-foreground" hidden>
-    <form action="/blog" method="get" class="mx-auto max-w-6xl px-5 py-3">
+    <form action="/blog" method="get" role="search" class="mx-auto max-w-6xl px-5 py-3">
       <input
         data-search-input
         name="q"
+        type="search"
         aria-label="Search guides, comparisons, sourcing advice"
         placeholder="Search guides, comparisons, sourcing advice..."
         class="w-full border-0 bg-transparent py-2 font-serif text-lg outline-none placeholder:text-muted-foreground"
@@ -144,31 +146,40 @@ const iconClass =
   const sunIcon = document.querySelector('[data-theme-icon="sun"]');
 
   const setMenu = (open) => {
-    menuPanel.hidden = !open;
-    menuIcon.hidden = open;
-    closeIcon.hidden = !open;
+    if (menuPanel) menuPanel.hidden = !open;
+    if (menuIcon) menuIcon.hidden = open;
+    if (closeIcon) closeIcon.hidden = !open;
     menuToggle?.setAttribute("aria-expanded", String(open));
   };
 
   const setSearch = (open) => {
-    searchPanel.hidden = !open;
+    if (searchPanel) searchPanel.hidden = !open;
     searchToggle?.setAttribute("aria-expanded", String(open));
     if (open) searchInput?.focus();
   };
 
   const setThemeIcon = () => {
     const dark = document.documentElement.classList.contains("dark");
-    moonIcon.hidden = dark;
-    sunIcon.hidden = !dark;
+    if (moonIcon) moonIcon.hidden = dark;
+    if (sunIcon) sunIcon.hidden = !dark;
+    themeToggle?.setAttribute("aria-pressed", String(dark));
   };
 
   setThemeIcon();
 
   searchToggle?.addEventListener("click", () => {
-    setSearch(searchPanel.hidden);
+    if (!searchPanel) return;
+    const willOpen = searchPanel.hidden;
+    if (willOpen && menuPanel && !menuPanel.hidden) setMenu(false);
+    setSearch(willOpen);
   });
 
-  menuToggle?.addEventListener("click", () => setMenu(menuPanel.hidden));
+  menuToggle?.addEventListener("click", () => {
+    if (!menuPanel) return;
+    const willOpen = menuPanel.hidden;
+    if (willOpen && searchPanel && !searchPanel.hidden) setSearch(false);
+    setMenu(willOpen);
+  });
 
   const navMenus = [...document.querySelectorAll("[data-nav-menu]")];
 
@@ -187,12 +198,12 @@ const iconClass =
       menu.querySelector("summary")?.focus();
     });
 
-    if (!searchPanel.hidden) {
+    if (searchPanel && !searchPanel.hidden) {
       setSearch(false);
       searchToggle?.focus();
     }
 
-    if (!menuPanel.hidden) {
+    if (menuPanel && !menuPanel.hidden) {
       setMenu(false);
       menuToggle?.focus();
     }

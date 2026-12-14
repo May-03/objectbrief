@@ -10,6 +10,10 @@ const {
   canonical,
   ogType = "website",
   ogImage,
+  ogImageAlt,
+  ogImageWidth,
+  ogImageHeight,
+  author,
   jsonLd,
   flushFooter = false,
   noindex = false,
@@ -29,8 +33,13 @@ const absoluteUrl = (value) => {
     return src;
   }
 };
-const canonicalUrl = absoluteUrl(canonical || Astro.url.pathname);
+const canonicalUrl = canonical === false ? undefined : absoluteUrl(canonical || Astro.url.pathname);
+const usingDefaultOg = !ogImage;
 const ogImageUrl = absoluteUrl(ogImage || SITE.defaultOgImage);
+const resolvedOgWidth = ogImageWidth ?? (usingDefaultOg ? 1200 : undefined);
+const resolvedOgHeight = ogImageHeight ?? (usingDefaultOg ? 630 : undefined);
+const resolvedOgAlt = ogImageAlt || title;
+const metaAuthor = author || SITE.name;
 const metaDescription = fitDescription(description);
 const structuredData = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : []).filter(Boolean);
 ---
@@ -42,7 +51,7 @@ const structuredData = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={metaDescription} />
-    <meta name="author" content={SITE.name} />
+    <meta name="author" content={metaAuthor} />
     <meta
       name="robots"
       content={noindex ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1"}
@@ -56,6 +65,10 @@ const structuredData = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])
     <meta property="og:locale" content="en_US" />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    {ogImageUrl && resolvedOgWidth && <meta property="og:image:width" content={String(resolvedOgWidth)} />}
+    {ogImageUrl && resolvedOgHeight && <meta property="og:image:height" content={String(resolvedOgHeight)} />}
+    {ogImageUrl && resolvedOgAlt && <meta property="og:image:alt" content={resolvedOgAlt} />}
+    {author && ogType === "article" && <meta property="article:author" content={author} />}
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
     {section && <meta property="article:section" content={section} />}
@@ -63,9 +76,11 @@ const structuredData = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={metaDescription} />
     {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
+    {ogImageUrl && resolvedOgAlt && <meta name="twitter:image:alt" content={resolvedOgAlt} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="alternate" type="application/rss+xml" title={`${SITE.name} feed`} href="/rss.xml" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <script
       is:inline
       async

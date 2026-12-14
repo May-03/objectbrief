@@ -5,26 +5,25 @@ import { authors, categories, tags, STARTER_GUIDES } from "../config/theme.confi
 const isoDate = (date) => date?.toISOString().slice(0, 10);
 const wordsPerMinute = 220;
 
-const estimateReadingTime = (text = "") => {
-  const words = text
+export const stripMdxProse = (text = "") =>
+  String(text)
+    .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, " ")
+    .replace(/^export\s+[\s\S]*?;?\s*$/gm, " ")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/<[^>]+>/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+    .replace(/[#>*`[\](){}|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
+const estimateReadingTime = (text = "") => {
+  const words = stripMdxProse(text).split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / wordsPerMinute));
 };
 
 export const imageSrc = (image) => (typeof image === "string" ? image : image?.src);
 
 const searchTextFrom = (entry) => {
-  const body = (entry?.body || "")
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[#>*`[\](){}|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const body = stripMdxProse(entry?.body || "");
   return [entry?.data?.title, entry?.data?.excerpt, body.slice(0, 16000)]
     .filter(Boolean)
     .join(" ")
@@ -40,8 +39,15 @@ export const normalizePost = (entry) => ({
   searchText: searchTextFrom(entry),
 });
 
-export const posts = async () =>
-  (await getCollection("blog", ({ data }) => !data.draft)).map(normalizePost);
+let postsPromise;
+export const posts = () => {
+  if (!postsPromise) {
+    postsPromise = getCollection("blog", ({ data }) => !data.draft).then((entries) =>
+      entries.map(normalizePost),
+    );
+  }
+  return postsPromise;
+};
 
 export const getPost = async (slug) => (await posts()).find((post) => post.slug === slug);
 export const getAuthor = (slug) => authors.find((author) => author.slug === slug);
@@ -57,14 +63,20 @@ const titleCase = (slug) =>
 export const getTag = (slug) => tags.find((tag) => tag.slug === slug) ?? { slug, name: titleCase(slug) };
 
 /* Every tag in use, with its post count. */
-export const usedTags = async () => {
-  const counts = new Map();
-  for (const post of await posts()) {
-    for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+let usedTagsPromise;
+export const usedTags = () => {
+  if (!usedTagsPromise) {
+    usedTagsPromise = posts().then((all) => {
+      const counts = new Map();
+      for (const post of all) {
+        for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .map(([slug, count]) => ({ ...getTag(slug), count }))
+        .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
+    });
   }
-  return [...counts.entries()]
-    .map(([slug, count]) => ({ ...getTag(slug), count }))
-    .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
+  return usedTagsPromise;
 };
 
 /* Archive pages with fewer posts than this are thin: kept for visitors,
@@ -92,12 +104,19 @@ export const postsByTag = async (slug) =>
   (await sortedPosts()).filter((post) => post.tags.includes(slug));
 export const postsByAuthor = async (slug) =>
   (await sortedPosts()).filter((post) => post.author === slug);
-export const sortedPosts = async () =>
-  // Newest first; same-day posts fall back to slug order so the archive does not
-  // reshuffle itself between builds.
-  [...(await posts())].sort(
-    (a, b) => new Date(b.date) - new Date(a.date) || a.slug.localeCompare(b.slug),
-  );
+let sortedPostsPromise;
+export const sortedPosts = () => {
+  if (!sortedPostsPromise) {
+    // Newest first; same-day posts fall back to slug order so the archive does not
+    // reshuffle itself between builds.
+    sortedPostsPromise = posts().then((all) =>
+      [...all].sort(
+        (a, b) => new Date(b.date) - new Date(a.date) || a.slug.localeCompare(b.slug),
+      ),
+    );
+  }
+  return sortedPostsPromise;
+};
 export const featuredPost = async () => {
   const sorted = await sortedPosts();
   return sorted.find((post) => post.featured) ?? sorted[0];
@@ -126,4 +145,5 @@ export const formatDate = (iso) =>
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: "UTC",
   });

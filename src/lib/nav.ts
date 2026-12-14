@@ -9,9 +9,15 @@ export const topicLinks: NavLink[] = categories.map((c) => ({
   label: c.name,
 }));
 
-/** Categories shown in the header "Topics" menu (largest sections first);
-    the rest stay reachable from the footer and the archive. */
-const HEADER_TOPICS = ["packaging", "kitchen-bath", "laundry-fabric", "home-floors"];
+/** Categories shown in the header "Topics" menu (largest sections first). */
+const HEADER_TOPICS = [
+  "packaging",
+  "kitchen-bath",
+  "laundry-fabric",
+  "home-floors",
+  "cleaning-pets",
+  "garden",
+];
 const SHORT_LABELS: Record<string, string> = {
   packaging: "Packaging",
   "laundry-fabric": "Laundry & Fabric",

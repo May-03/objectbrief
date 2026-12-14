@@ -3,7 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import PostCard from "../../components/PostCard.astro";
 import Icon from "../../components/Icon.astro";
-import { SITE, categories, sortedPosts, tags } from "../../lib/blog-data.js";
+import { SITE, categories, sortedPosts, usedTags } from "../../lib/blog-data.js";
 
 const posts = await sortedPosts();
 
@@ -17,16 +17,32 @@ const categoryOptions = categories
   }))
   .filter((category) => category.count > 0);
 
-const tagOptions = tags
-  .map((tag) => ({ ...tag, count: posts.filter((post) => post.tags.includes(tag.slug)).length }))
-  .filter((tag) => tag.count > 0);
+const tagOptions = await usedTags();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: `${SITE.url}/` },
+    { "@type": "ListItem", position: 2, name: "Archive", item: `${SITE.url}/blog` },
+  ],
+};
 ---
 
 <BaseLayout
   title={`Archive - ${SITE.name}`}
   description="Every guide, comparison, and sourcing note we've published. Search and filter by category or tag."
   canonical="/blog"
+  jsonLd={jsonLd}
 >
+  <noscript>
+    <style>
+      [data-archive-list] [data-post-card][hidden] {
+        display: grid !important;
+      }
+    </style>
+  </noscript>
+
   <div class="mx-auto max-w-4xl px-5 py-12" data-archive>
     <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Archive" }]} />
     <h1 class="mt-4 font-serif text-4xl font-semibold sm:text-5xl">The archive</h1>
@@ -34,11 +50,12 @@ const tagOptions = tags
       Every piece we've published. {posts.length} guides, comparisons, and sourcing notes.
     </p>
 
-    <form data-archive-search class="mt-8 flex items-center gap-2 border-b border-border pb-2">
+    <form data-archive-search role="search" class="mt-8 flex items-center gap-2 border-b border-border pb-2">
       <Icon name="search" class="h-4 w-4 text-muted-foreground" />
       <input
         data-archive-query
         name="q"
+        type="search"
         aria-label="Search the archive"
         placeholder="Search the archive..."
         class="w-full border-0 bg-transparent py-2 outline-none placeholder:text-muted-foreground"
@@ -113,7 +130,7 @@ const tagOptions = tags
       <button type="button" class="filter-reset" data-filter-reset hidden>Clear filters</button>
     </div>
 
-    <div data-archive-count class="mt-6 text-sm text-muted-foreground"></div>
+    <div data-archive-count class="mt-6 text-sm text-muted-foreground" role="status" aria-live="polite"></div>
 
     <div data-archive-empty class="mt-12 rounded-md border border-dashed border-border py-20 text-center" hidden>
       <div class="font-serif text-lg">No matches</div>
@@ -121,7 +138,15 @@ const tagOptions = tags
     </div>
 
     <div data-archive-list>
-      {posts.map((post) => <PostCard post={post} variant="list" />)}
+      {posts.map((post, index) => (
+        <PostCard
+          post={post}
+          variant="list"
+          includeSearch
+          hidden={index >= 5}
+          eager={index === 0}
+        />
+      ))}
     </div>
 
     <div data-archive-more-wrap class="mt-10 text-center" hidden>
@@ -154,6 +179,24 @@ const tagOptions = tags
     const reset = archive.querySelector("[data-filter-reset]");
     const emptyLabels = { cat: "All", tag: "Any" };
 
+    /* Full-body search index is fetched lazily on the first search query,
+       falling back to lightweight card metadata while loading. */
+    let fullSearchIndex = null;
+    let searchIndexPromise = null;
+
+    const ensureSearchIndex = () => {
+      if (fullSearchIndex || searchIndexPromise) return;
+      searchIndexPromise = fetch("/search-index.json")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data === "object") {
+            fullSearchIndex = data;
+            if (state.q) render(state, false);
+          }
+        })
+        .catch(() => {});
+    };
+
     /* An unknown value in the URL is dropped rather than emptying the list. */
     const knownValue = (key, value) =>
       !value || archive.querySelector(`[data-filter="${key}"][data-value="${CSS.escape(value)}"]`);
@@ -180,7 +223,11 @@ const tagOptions = tags
     const matchesState = (card, test) => {
       if (test.cat && card.dataset.category !== test.cat) return false;
       if (test.tag && !(card.dataset.tags || "").split(" ").includes(test.tag)) return false;
-      if (test.q && !(card.dataset.search || "").includes(test.q)) return false;
+      if (test.q) {
+        const slug = card.dataset.slug || "";
+        const hay = fullSearchIndex?.[slug] || card.dataset.search || "";
+        if (!hay.includes(test.q)) return false;
+      }
       return true;
     };
 
@@ -226,23 +273,26 @@ const tagOptions = tags
     };
 
     const render = (state, updateInput = true) => {
-      if (updateInput) input.value = state.q;
-      clear.hidden = !state.q;
+      if (updateInput && input) input.value = state.q;
+      if (clear) clear.hidden = !state.q;
+      if (state.q) ensureSearchIndex();
 
-      const test = { ...state, q: state.q.toLowerCase() };
+      const test = { ...state, q: state.q.trim().toLowerCase() };
       const matches = cards.filter((card) => matchesState(card, test));
 
       const visibleCount = Math.min(matches.length, state.page * pageSize);
       cards.forEach((card) => (card.hidden = true));
       matches.slice(0, visibleCount).forEach((card) => (card.hidden = false));
 
-      count.textContent = `${matches.length} ${matches.length === 1 ? "result" : "results"}${state.q ? ` for "${state.q}"` : ""}`;
-      empty.hidden = matches.length > 0;
+      if (count) {
+        count.textContent = `${matches.length} ${matches.length === 1 ? "result" : "results"}${state.q ? ` for "${state.q}"` : ""}`;
+      }
+      if (empty) empty.hidden = matches.length > 0;
 
       const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
-      moreWrap.hidden = visibleCount >= matches.length;
-      more.textContent = `Load more (${matches.length - visibleCount} remaining)`;
-      pageText.textContent = `Page ${state.page} of ${totalPages}`;
+      if (moreWrap) moreWrap.hidden = visibleCount >= matches.length;
+      if (more) more.textContent = `Load more (${matches.length - visibleCount} remaining)`;
+      if (pageText) pageText.textContent = `Page ${state.page} of ${totalPages}`;
 
       renderFacets(test);
     };
@@ -250,31 +300,39 @@ const tagOptions = tags
     let state = stateFromUrl();
     render(state);
 
-    form.addEventListener("submit", (event) => {
+    form?.addEventListener("submit", (event) => {
       event.preventDefault();
-      state = { ...state, q: input.value.trim(), page: 1 };
+      state = { ...state, q: (input?.value || "").trim(), page: 1 };
       writeUrl(state);
       render(state, false);
     });
 
-    /* Live search as the user types: update the filter and URL in place so the
-       box responds immediately instead of waiting for Enter. */
-    input.addEventListener("input", () => {
-      state = { ...state, q: input.value, page: 1 };
-      const params = new URLSearchParams();
-      if (state.q) params.set("q", state.q);
-      if (state.cat) params.set("cat", state.cat);
-      if (state.tag) params.set("tag", state.tag);
-      const query = params.toString();
-      history.replaceState(state, "", query ? `/blog?${query}` : "/blog");
-      clear.hidden = !state.q;
-      render(state);
+    /* Live search as the user types (debounced 150ms so typing stays smooth
+       and caret position is preserved). */
+    let inputTimer;
+    input?.addEventListener("input", () => {
+      const value = input.value;
+      if (clear) clear.hidden = !value;
+      if (value.trim()) ensureSearchIndex();
+      window.clearTimeout(inputTimer);
+      inputTimer = window.setTimeout(() => {
+        state = { ...state, q: value, page: 1 };
+        const params = new URLSearchParams();
+        if (state.q) params.set("q", state.q);
+        if (state.cat) params.set("cat", state.cat);
+        if (state.tag) params.set("tag", state.tag);
+        const query = params.toString();
+        history.replaceState(state, "", query ? `/blog?${query}` : "/blog");
+        render(state, false);
+      }, 150);
     });
 
-    clear.addEventListener("click", () => {
+    clear?.addEventListener("click", () => {
+      window.clearTimeout(inputTimer);
       state = { ...state, q: "", page: 1 };
       writeUrl(state);
       render(state);
+      input?.focus();
     });
 
     facets.forEach((facet) => {
@@ -318,7 +376,7 @@ const tagOptions = tags
       open.querySelector("summary")?.focus();
     });
 
-    more.addEventListener("click", () => {
+    more?.addEventListener("click", () => {
       state = { ...state, page: state.page + 1 };
       writeUrl(state);
       render(state, false);

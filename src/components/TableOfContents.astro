@@ -4,7 +4,7 @@ const { items = [] } = Astro.props;
 
 {
   items.length > 0 && (
-    <div data-toc>
+    <nav aria-label="Table of contents" data-toc>
       <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">On this page</div>
       <ul class="mt-3 space-y-2 border-l border-border">
         {items.map((item) => (
@@ -19,7 +19,7 @@ const { items = [] } = Astro.props;
           </li>
         ))}
       </ul>
-    </div>
+    </nav>
   )
 }
 
@@ -44,6 +44,8 @@ const { items = [] } = Astro.props;
         const active = link.getAttribute("data-toc-link") === id;
         link.classList.toggle("text-primary", active);
         link.classList.toggle("text-muted-foreground", !active);
+        if (active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
         link.closest("[data-toc-item]")?.classList.toggle("is-active", active);
       });
     };
