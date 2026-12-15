@@ -40,56 +40,56 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.985 0.006 95);
-  --foreground: oklch(0.2 0.012 60);
+  --radius: 0.625rem;
+  --background: oklch(0.988 0.003 95);
+  --foreground: oklch(0.18 0.01 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.012 60);
-  --popover: oklch(0.992 0.005 85);
-  --popover-foreground: oklch(0.25 0.02 50);
-  --primary: oklch(0.43 0.085 165);
-  --primary-foreground: oklch(0.99 0.005 95);
-  --secondary: oklch(0.945 0.012 80);
-  --secondary-foreground: oklch(0.27 0.02 50);
-  --muted: oklch(0.945 0.012 80);
-  --muted-foreground: oklch(0.47 0.02 60);
-  --accent: oklch(0.925 0.018 78);
-  --accent-foreground: oklch(0.27 0.02 50);
+  --card-foreground: oklch(0.18 0.01 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.01 260);
+  --primary: oklch(0.42 0.085 170);
+  --primary-foreground: oklch(0.99 0.002 95);
+  --secondary: oklch(0.958 0.005 95);
+  --secondary-foreground: oklch(0.24 0.012 260);
+  --muted: oklch(0.962 0.004 95);
+  --muted-foreground: oklch(0.46 0.014 260);
+  --accent: oklch(0.952 0.012 170);
+  --accent-foreground: oklch(0.22 0.02 170);
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0.01 85);
-  --card-border: oklch(0.62 0.03 65);
-  --input: oklch(0.875 0.016 78);
-  --ring: oklch(0.43 0.085 165);
-  --amber: oklch(0.74 0.11 75);
-  --amber-soft: oklch(0.955 0.035 82);
-  --amber-ink: oklch(0.36 0.06 60);
+  --border: oklch(0.915 0.006 95);
+  --card-border: oklch(0.885 0.008 95);
+  --input: oklch(0.87 0.008 95);
+  --ring: oklch(0.42 0.085 170);
+  --amber: oklch(0.68 0.11 75);
+  --amber-soft: oklch(0.972 0.018 85);
+  --amber-ink: oklch(0.34 0.05 60);
 }
 
 .dark {
-  --background: oklch(0.19 0.012 55);
-  --foreground: oklch(0.94 0.01 85);
-  --card: oklch(0.21 0.012 55);
-  --card-foreground: oklch(0.94 0.01 85);
-  --popover: oklch(0.23 0.012 55);
-  --popover-foreground: oklch(0.94 0.01 85);
-  --primary: oklch(0.78 0.1 165);
-  --primary-foreground: oklch(0.17 0.02 165);
-  --secondary: oklch(0.26 0.012 55);
-  --secondary-foreground: oklch(0.94 0.01 85);
-  --muted: oklch(0.26 0.012 55);
-  --muted-foreground: oklch(0.71 0.02 70);
-  --accent: oklch(0.29 0.014 55);
-  --accent-foreground: oklch(0.94 0.01 85);
+  --background: oklch(0.155 0.008 260);
+  --foreground: oklch(0.94 0.006 95);
+  --card: oklch(0.19 0.009 260);
+  --card-foreground: oklch(0.94 0.006 95);
+  --popover: oklch(0.21 0.01 260);
+  --popover-foreground: oklch(0.94 0.006 95);
+  --primary: oklch(0.74 0.1 170);
+  --primary-foreground: oklch(0.15 0.02 170);
+  --secondary: oklch(0.23 0.01 260);
+  --secondary-foreground: oklch(0.94 0.006 95);
+  --muted: oklch(0.23 0.01 260);
+  --muted-foreground: oklch(0.7 0.012 260);
+  --accent: oklch(0.26 0.018 170);
+  --accent-foreground: oklch(0.94 0.006 95);
   --destructive: oklch(0.72 0.17 22);
   --destructive-foreground: oklch(0.16 0.005 80);
-  --border: oklch(0.33 0.014 60);
-  --card-border: oklch(0.47 0.02 65);
-  --input: oklch(0.33 0.014 60);
-  --ring: oklch(0.78 0.1 165);
-  --amber: oklch(0.79 0.11 80);
-  --amber-soft: oklch(0.29 0.03 78);
-  --amber-ink: oklch(0.89 0.07 85);
+  --border: oklch(0.28 0.01 260);
+  --card-border: oklch(0.33 0.012 260);
+  --input: oklch(0.3 0.012 260);
+  --ring: oklch(0.74 0.1 170);
+  --amber: oklch(0.77 0.1 80);
+  --amber-soft: oklch(0.24 0.022 78);
+  --amber-ink: oklch(0.89 0.06 85);
 }
 
 @layer base {
@@ -179,14 +179,13 @@
 
   /* Affiliate disclosure shown above the article body. */
   .disclosure {
-    border: 1px solid color-mix(in oklab, var(--amber) 45%, var(--color-border));
-    border-left-width: 4px;
-    border-left-color: var(--amber);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--amber);
     background: var(--amber-soft);
     color: var(--amber-ink);
-    border-radius: 0.25rem;
+    border-radius: var(--radius-sm);
     padding: 0.75rem 1rem;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     line-height: 1.55;
   }
   .disclosure p {
@@ -391,21 +390,19 @@
 
   & h2 {
     font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 1.25rem + 1vw, 1.9rem);
-    font-weight: 600;
-    line-height: 1.2;
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.22;
     margin-top: 3rem;
     margin-bottom: 1rem;
     padding-top: 1.5rem;
-    background:
-      linear-gradient(var(--color-border), var(--color-border)) 0 0 / 100% 1px no-repeat,
-      repeating-linear-gradient(90deg, var(--color-card-border) 0 1px, transparent 1px 10px) 0 0 / 100% 6px no-repeat;
-    letter-spacing: -0.005em;
+    border-top: 1px solid var(--color-border);
+    letter-spacing: -0.015em;
     text-wrap: balance;
     scroll-margin-top: 6rem;
   }
   & > h2:first-child {
-    background: none;
+    border-top: 0;
     padding-top: 0;
     margin-top: 0;
   }
@@ -430,24 +427,18 @@
     text-decoration-thickness: 2px;
   }
   /* Most articles open with a "Quick answer" blockquote, so blockquotes read as
-     an answer card: tinted panel, accent edge, upright sans text. */
+     a refined editorial answer card: soft tint, crisp 3px accent edge, subtle shadow. */
   & blockquote {
     position: relative;
-    border: 1px dashed var(--color-card-border);
-    border-left: 0;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-primary);
     background: var(--color-card);
-    padding: 1rem 1.25rem 1rem 1.75rem;
+    padding: 1.1rem 1.35rem;
     margin: 1.75rem 0;
-    border-radius: 0 0.25rem 0.25rem 0;
-    font-size: 1.0625rem;
-    line-height: 1.65;
-  }
-  & blockquote::before {
-    content: "";
-    position: absolute;
-    inset: -1px auto -1px 0;
-    width: 0.75rem;
-    background: var(--amber);
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px -4px oklch(0 0 0 / 0.08);
+    font-size: 1.03rem;
+    line-height: 1.68;
   }
   & blockquote p {
     margin-bottom: 0.5rem;
@@ -653,10 +644,16 @@
   }
   & table {
     width: 100%;
-    border-collapse: collapse;
-    margin: 1.5rem 0;
-    font-size: 0.9375rem;
-    line-height: 1.6;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1.75rem 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 1px 3px oklch(0 0 0 / 0.04);
   }
   /* Wide comparison tables scroll sideways on phones instead of squeezing. */
   @media (max-width: 639px) {
@@ -667,22 +664,30 @@
     }
     & th,
     & td {
-      min-width: 8rem;
+      min-width: 8.5rem;
     }
   }
   & th,
   & td {
-    border: 1px solid var(--color-border);
-    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem 1rem;
     text-align: left;
     vertical-align: top;
   }
+  & tbody tr:last-child td {
+    border-bottom: 0;
+  }
   & th {
     background: var(--color-muted);
-    font-weight: 600;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted-foreground);
   }
-  & tr:nth-child(even) td {
-    background: color-mix(in oklab, var(--color-muted) 40%, transparent);
+  & tbody tr:hover td {
+    background: color-mix(in oklab, var(--color-muted) 55%, transparent);
   }
 }
 
@@ -711,23 +716,25 @@
   }
 
   header.sticky {
-    border-top: 3px solid var(--color-primary) !important;
-    border-top-color: var(--color-primary) !important;
+    border-top: 0 !important;
+    backdrop-filter: blur(12px);
+    background-color: color-mix(in oklab, var(--color-card) 88%, transparent) !important;
   }
 
-  /* Short heavy rule above home section headings (Wirecutter style). */
+  /* Short refined rule above home section headings. */
   h2.font-serif.text-3xl {
     position: relative;
-    padding-top: 0.9rem;
+    padding-top: 0.85rem;
   }
   h2.font-serif.text-3xl::before {
     content: "";
     position: absolute;
     top: 0;
     left: 0;
-    width: 2.75rem;
-    height: 4px;
-    background: var(--color-foreground);
+    width: 2.25rem;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--color-primary);
   }
   [data-newsletter-cta] h2.font-serif.text-3xl::before {
     left: 50%;
@@ -737,15 +744,18 @@
   .category-tile {
     position: relative;
     overflow: hidden;
-    border-top-width: 4px !important;
-    border-top-color: var(--tile-color, var(--color-primary)) !important;
-    transition: border-color 150ms ease, transform 0.18s ease, box-shadow 0.18s ease, background-color 150ms ease;
+    border: 1px solid var(--color-border) !important;
+    border-top: 2px solid color-mix(in oklab, var(--tile-color, var(--color-primary)) 75%, transparent) !important;
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    box-shadow: 0 1px 2px oklch(0 0 0 / 0.03);
+    transition: border-color 160ms ease, transform 0.18s ease, box-shadow 0.18s ease, background-color 160ms ease;
   }
   .category-tile:hover {
-    border-color: var(--color-primary);
-    background: var(--color-accent);
+    border-color: color-mix(in oklab, var(--tile-color, var(--color-primary)) 55%, var(--color-border)) !important;
+    background: var(--color-card);
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--color-foreground) 45%, transparent);
+    box-shadow: 0 12px 24px -14px oklch(0 0 0 / 0.18);
   }
   .category-tile[href$="/kitchen-bath"] { --tile-color: var(--cat-kitchen-bath); }
   .category-tile[href$="/laundry-fabric"] { --tile-color: var(--cat-laundry-fabric); }
