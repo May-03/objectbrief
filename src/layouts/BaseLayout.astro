@@ -5,7 +5,7 @@ import Footer from "../components/Footer.astro";
 import { SITE, imageSrc, fitDescription } from "../lib/blog-data.js";
 
 const {
-  title = `${SITE.name}: ${SITE.tagline}`,
+  title = SITE.seoTitle ?? `${SITE.name}: ${SITE.tagline}`,
   description = SITE.description,
   canonical,
   ogType = "website",

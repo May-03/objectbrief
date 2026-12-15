@@ -7,8 +7,9 @@ const siteUrl = (
 export const SITE = {
   name: "Object Brief",
   tagline: "Plain-spoken guides to everyday goods and small-batch supplies",
+  seoTitle: "Object Brief: Everyday Goods & Small-Batch Supply Guides",
   description:
-    "Plain-spoken guides to everyday goods and small-batch supplies: what fits, what to buy, and how to fix the small things that go wrong, with product picks you can check yourself.",
+    "Plain-spoken guides to everyday goods and small-batch supplies: sizing, materials, fixes, and tested product picks you can verify yourself.",
   url: siteUrl,
   locale: "en-US",
   /* Path under public/ used for social previews when a page has no image. */

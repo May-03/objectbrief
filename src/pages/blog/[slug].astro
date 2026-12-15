@@ -19,6 +19,7 @@ import {
   adjacentPosts,
   normalizePost,
   stripMdxProse,
+  extractFaqItems,
 } from "../../lib/blog-data.js";
 
 export async function getStaticPaths() {
@@ -39,7 +40,9 @@ const toc = headings
     id: heading.slug,
     text: heading.text,
   }));
-const related = await relatedPosts(post);
+const related = await relatedPosts(post, 6);
+const featuredRelated = related.slice(0, 3);
+const moreRelated = related.slice(3, 6);
 const { prev, next } = await adjacentPosts(post);
 const canonical = post.canonical ?? `/blog/${post.slug}`;
 const canonicalUrl = new URL(canonical, SITE.url).toString();
@@ -58,12 +61,13 @@ const authorUrl = author ? new URL(`/authors/${author.slug}`, SITE.url).toString
 const hasAmazonLinks = /amazon\.com|link\.amazon|amzn\.to/.test(entry.body ?? "");
 const wordCount = stripMdxProse(entry.body ?? "").split(/\s+/).filter(Boolean).length;
 const ogImageAlt = post.thumbnailAlt || post.imageCredit?.caption || post.title;
+const faqItems = extractFaqItems(entry.body ?? "");
 const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: post.title,
-    description: post.excerpt,
+    description: post.seoDescription ?? post.excerpt,
     datePublished: post.date,
     dateModified: post.updated || post.date,
     image: thumbnailUrl ? [thumbnailUrl] : undefined,
@@ -100,6 +104,22 @@ const jsonLd = [
       item: crumb.url,
     })),
   },
+  ...(faqItems.length >= 2
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqItems.map((item) => ({
+            "@type": "Question",
+            name: item.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: item.answer,
+            },
+          })),
+        },
+      ]
+    : []),
 ];
 ---
 
@@ -303,11 +323,28 @@ const jsonLd = [
 
     {
       related.length > 0 && (
-        <section class="mt-20 border-t border-border pt-12">
-          <h2 class="font-serif text-2xl font-semibold">Continue reading</h2>
+        <section class="mt-20 border-t border-border pt-12" aria-labelledby="related-guides-heading">
+          <h2 id="related-guides-heading" class="font-serif text-2xl font-semibold">Continue reading</h2>
           <div class="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((relatedPost) => <PostCard post={relatedPost} />)}
+            {featuredRelated.map((relatedPost) => <PostCard post={relatedPost} />)}
           </div>
+          {moreRelated.length > 0 && (
+            <div class="mt-12 border-t border-border/60 pt-8">
+              <div class="flex flex-wrap items-baseline justify-between gap-4">
+                <h3 class="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  {category ? `More in ${category.name}` : "More related guides"}
+                </h3>
+                {category && (
+                  <a href={`/categories/${category.slug}`} class="text-xs text-muted-foreground hover:text-primary">
+                    All {category.name} guides &rarr;
+                  </a>
+                )}
+              </div>
+              <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                {moreRelated.map((relatedPost) => <PostCard post={relatedPost} variant="compact" />)}
+              </div>
+            </div>
+          )}
         </section>
       )
     }
