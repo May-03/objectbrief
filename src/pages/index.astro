@@ -9,8 +9,8 @@ import { SITE, categories, sortedPosts, starterGuides } from "../lib/blog-data.j
 const all = await sortedPosts();
 const start = await starterGuides();
 const startSlugs = new Set(start.map((post) => post.slug));
-const latest = all.filter((post) => !startSlugs.has(post.slug)).slice(0, 6);
-const heroVisuals = (start.length >= 3 ? start : all).filter((post) => post.thumbnail).slice(0, 3);
+const latest = all.slice(0, 6);
+const heroVisuals = all.filter((post) => post.thumbnail).slice(0, 3);
 const categoryTiles = categories
   .map((category) => {
     const matching = all.filter((post) => post.category === category.slug);
@@ -159,7 +159,25 @@ const jsonLd = [
         )}
       </div>
 
-      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    </div>
+  </section>
+
+  <section class="border-t border-border/60">
+    <div class="mx-auto max-w-6xl px-5 py-14">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h2 class="font-serif text-3xl font-semibold">Latest articles</h2>
+        <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">Browse the archive &rarr;</a>
+      </div>
+      <div class="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        {latest.map((post) => <PostCard post={post} variant="default" headingLevel="h3" />)}
+      </div>
+    </div>
+  </section>
+
+
+  <section class="border-t border-border/60">
+    <div class="mx-auto max-w-6xl px-5 py-12">
+      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {
           categoryTiles.map((category) => (
             <li>
@@ -200,18 +218,6 @@ const jsonLd = [
           ))
         }
       </ul>
-    </div>
-  </section>
-
-  <section class="border-t border-border/60">
-    <div class="mx-auto max-w-6xl px-5 py-14">
-      <div class="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 class="font-serif text-3xl font-semibold">Latest articles</h2>
-        <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">Browse the archive &rarr;</a>
-      </div>
-      <div class="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-        {latest.map((post) => <PostCard post={post} variant="default" headingLevel="h3" />)}
-      </div>
     </div>
   </section>
 
