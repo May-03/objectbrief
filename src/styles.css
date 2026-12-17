@@ -390,7 +390,7 @@
 
   & h2 {
     font-family: var(--font-serif);
-    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem);
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.7rem);
     font-weight: 700;
     line-height: 1.22;
     margin-top: 3rem;
