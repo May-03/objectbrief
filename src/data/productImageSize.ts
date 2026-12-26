@@ -351,6 +351,7 @@ export const PRODUCT_IMAGE_SIZE: Record<string, [number, number]> = {
   "/images/products/amz-B0CMPKHDB9.jpg": [640, 640],
   "/images/products/amz-B0CNJVS2HP.jpg": [640, 640],
   "/images/products/amz-B0CQYDG33R.jpg": [640, 640],
+  "/images/products/amz-B0CTJDCRXJ.jpg": [700, 700],
   "/images/products/amz-B0CTJZMRG3.jpg": [640, 640],
   "/images/products/amz-B0CTS8VQ85.jpg": [640, 640],
   "/images/products/amz-B0CV3NN373.jpg": [640, 640],
