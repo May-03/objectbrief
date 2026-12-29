@@ -92,6 +92,13 @@ const structuredData = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])
       gtag('js', new Date());
       gtag('config', 'G-2Z6CMQX6R2');
     </script>
+    <script
+      is:inline
+      defer
+      src="https://analytics.herbrandkit.com/f.js"
+      data-site="Cf7dSeKs"
+      data-api="https://in.herbrandkit.com"
+    ></script>
     {
       structuredData.map((entry) => (
         <script type="application/ld+json" set:html={JSON.stringify(entry)} />
