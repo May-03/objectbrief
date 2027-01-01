@@ -235,8 +235,8 @@ const jsonLd = [
       )
     }
 
-    <div class:list={["grid gap-12 lg:grid-cols-[1fr_220px]", compactCover ? "mt-8" : "mt-12"]}>
-      <div class="mx-auto w-full min-w-0 max-w-2xl">
+    <div class:list={["grid gap-8 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-10", compactCover ? "mt-8" : "mt-12"]}>
+      <div class="w-full min-w-0">
         {post.affiliateDisclosure && <AffiliateDisclosure amazon={hasAmazonLinks} />}
 
         {
