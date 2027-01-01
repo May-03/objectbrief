@@ -382,7 +382,7 @@
 
 @utility prose-article {
   width: 100%;
-  max-width: 68ch;
+  max-width: none;
   min-width: 0;
   font-size: 1.09rem;
   line-height: 1.82;
