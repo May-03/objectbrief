@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Check staged additions only. Never print matching values."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+secret = re.compile(
+    rb"(?<![a-zA-Z0-9_-])(?:cf[\w-]{51}|ink_[\w-]{24,}|gh[pousr]_\w{35,}|github_pat_\w{60,}|sk_live_\w{20,}|sk-proj-[\w-]{30,}|AKIA[A-Z0-9]{16}|eyJ[\w-]{18,}\.[\w-]{18,}\.[\w-]{18,})(?![a-zA-Z0-9_-])"
+    rb"|-----BEGIN (?:OPENSSH |RSA |EC )?PRIVATE KEY-----"
+    rb"|(?i:(?:token|secret|api[_-]?key|password)[\"']?\s*[:=]\s*[\"']?[a-z0-9_+/=-]{24,})"
+    rb"|(?:postgres(?:ql)?|mysql)://[^\s:/]+:[^\s@]{7,}@"
+)
+blocked = False
+for raw in git("diff", "--cached", "--no-renames", "--name-only", "--diff-filter=AMT", "-z").split(b"\0"):
+    if not raw:
+        continue
+    path = raw.decode(errors="surrogateescape")
+    name = Path(path).name.lower()
+    if (re.fullmatch(r"\.(env|dev\.vars)(\..*)?", name) and not name.endswith((".example", ".sample", ".template"))) or name.endswith((".p12", ".pfx", ".key")):
+        print("Blocked sensitive file:", repr(path), file=sys.stderr)
+        blocked = True
+        continue
+    patch = git("--literal-pathspecs", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "-U0", "--", path)
+    if any(secret.search(line) for line in patch.splitlines() if line.startswith(b"+") and not line.startswith(b"+++ ")):
+        print("Possible credential in staged additions:", repr(path), file=sys.stderr)
+        blocked = True
+sys.exit(int(blocked))
