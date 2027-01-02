@@ -3,24 +3,16 @@ import { Image } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PostCard from "../components/PostCard.astro";
 import Newsletter from "../components/Newsletter.astro";
-import Icon from "../components/Icon.astro";
-import { SITE, categories, sortedPosts, starterGuides } from "../lib/blog-data.js";
+import { SITE, categories, sortedPosts, starterGuides, getCategory, formatDate } from "../lib/blog-data.js";
 
 const all = await sortedPosts();
 const start = await starterGuides();
-const startSlugs = new Set(start.map((post) => post.slug));
-const latest = all.slice(0, 6);
-const heroVisuals = all.filter((post) => post.thumbnail).slice(0, 3);
+const featured = all[0];
+const latest = all.filter((post) => post.slug !== featured?.slug).slice(0, 3);
+const used = new Set([featured?.slug, ...latest.map((post) => post.slug), ...start.map((post) => post.slug)]);
+const headlines = all.filter((post) => !used.has(post.slug)).slice(0, 5);
 const categoryTiles = categories
-  .map((category) => {
-    const matching = all.filter((post) => post.category === category.slug);
-    const coverPost = matching.find((post) => post.thumbnail);
-    return {
-      ...category,
-      count: matching.length,
-      thumbnail: coverPost?.thumbnail,
-    };
-  })
+  .map((category) => ({ ...category, count: all.filter((post) => post.category === category.slug).length }))
   .filter((category) => category.count > 0);
 
 const jsonLd = [
@@ -33,10 +25,7 @@ const jsonLd = [
     inLanguage: "en-US",
     potentialAction: {
       "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${SITE.url}/blog?q={search_term_string}`,
-      },
+      target: { "@type": "EntryPoint", urlTemplate: `${SITE.url}/blog?q={search_term_string}` },
       "query-input": "required name=search_term_string",
     },
   },
@@ -45,221 +34,152 @@ const jsonLd = [
     "@type": "Organization",
     name: SITE.name,
     url: `${SITE.url}/`,
-    logo: {
-      "@type": "ImageObject",
-      url: `${SITE.url}/logo.png`,
-      width: 512,
-      height: 512,
-    },
+    logo: { "@type": "ImageObject", url: `${SITE.url}/logo.png`, width: 512, height: 512 },
   },
 ];
 ---
 
-<BaseLayout
-  title={SITE.seoTitle}
-  description={SITE.description}
-  canonical="/"
-  flushFooter
-  jsonLd={jsonLd}
->
-  <section class="home-hero border-b border-border/60">
-    <div class="mx-auto max-w-6xl px-5 py-12 sm:py-16">
-      <div class="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-        <div class="min-w-0">
-          <p class="editorial-kicker">{SITE.name} &middot; Independent Buying Guides</p>
-          <h1 class="mt-3 max-w-2xl font-serif text-4xl font-semibold leading-[1.06] tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
-            {SITE.tagline}
-          </h1>
-          <p class="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            What fits, what to buy, and how to fix the small things that go wrong. Most guides open with the short answer.
-          </p>
+<BaseLayout title={SITE.seoTitle} description={SITE.description} canonical="/" flushFooter jsonLd={jsonLd}>
+  <div class="ob-home">
+    <section class="ob-intro" aria-labelledby="home-heading">
+      <div>
+        <p class="ob-kicker">OBJECT BRIEF <span aria-hidden="true">/</span> INDEPENDENT BUYING GUIDES</p>
+        <h1 id="home-heading">Everyday goods, <em>examined closely.</em></h1>
+        <p>Clear answers on what fits, what to buy, and what to check before a small problem becomes a repeat purchase.</p>
+      </div>
+      <form action="/blog" method="get" role="search" class="ob-search">
+        <label for="home-search-input">Find the right guide</label>
+        <div><input id="home-search-input" name="q" type="search" placeholder="Try “shrink band size” or “bath rug”" /><button type="submit">Search <span aria-hidden="true">↗</span></button></div>
+      </form>
+    </section>
 
-          <form action="/blog" method="get" role="search" class="home-search mt-7 flex max-w-xl items-center gap-2">
-            <label for="home-search-input" class="sr-only">Search all guides</label>
-            <Icon name="search" class="ml-3.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <input
-              id="home-search-input"
-              name="q"
-              type="search"
-              placeholder="Search guides, e.g. shrink band size, fitted sheet, labeler"
-              class="min-w-0 flex-1 border-0 bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground sm:text-base"
-            />
-            <button type="submit" class="mr-1.5 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-              Search
-            </button>
-          </form>
-        </div>
-
-        {heroVisuals.length >= 3 && (
-          <div class="grid grid-cols-2 gap-3.5">
-            <a
-              href={`/blog/${heroVisuals[0].slug}`}
-              class="group relative col-span-2 overflow-hidden rounded-xl border border-border bg-muted aspect-[16/9]"
-            >
-              {typeof heroVisuals[0].thumbnail === "string" ? (
-                <img
-                  src={heroVisuals[0].thumbnail}
-                  alt={heroVisuals[0].title}
-                  loading="eager"
-                  decoding="sync"
-                  fetchpriority="high"
-                  class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <Image
-                  src={heroVisuals[0].thumbnail}
-                  alt={heroVisuals[0].title}
-                  loading="eager"
-                  decoding="sync"
-                  fetchpriority="high"
-                  width={640}
-                  widths={[480, 640]}
-                  sizes="(min-width: 1024px) 460px, calc(100vw - 40px)"
-                  format="webp"
-                  quality={72}
-                  class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              )}
-              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 text-white">
-                <div class="text-[11px] font-semibold uppercase tracking-widest text-white/80">Featured Guide</div>
-                <div class="mt-0.5 line-clamp-1 font-serif text-base font-semibold">{heroVisuals[0].title}</div>
-              </div>
-            </a>
-            {heroVisuals.slice(1, 3).map((post) => (
-              <a
-                href={`/blog/${post.slug}`}
-                class="group relative overflow-hidden rounded-xl border border-border bg-muted aspect-[4/3]"
-              >
-                {typeof post.thumbnail === "string" ? (
-                  <img
-                    src={post.thumbnail}
-                    alt={post.title}
-                    loading="eager"
-                    class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                ) : (
-                  <Image
-                    src={post.thumbnail}
-                    alt={post.title}
-                    loading="eager"
-                    width={360}
-                    widths={[280, 360]}
-                    sizes="(min-width: 1024px) 220px, 50vw"
-                    format="webp"
-                    quality={68}
-                    class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                )}
-                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3 text-white">
-                  <div class="line-clamp-1 font-serif text-xs font-semibold sm:text-sm">{post.title}</div>
-                </div>
-              </a>
-            ))}
+    {featured && (
+      <section class="ob-feature" aria-label="Featured guide">
+        {featured.thumbnail && (
+          <div class="ob-feature__image">
+            {typeof featured.thumbnail === "string" ? (
+              <img src={featured.thumbnail} alt={featured.title} width="1220" height="650" loading="eager" fetchpriority="high" />
+            ) : (
+              <Image src={featured.thumbnail} alt={featured.title} width={1220} widths={[640, 960, 1220]} sizes="(min-width: 1280px) 1220px, 100vw" format="webp" quality={75} loading="eager" fetchpriority="high" />
+            )}
           </div>
         )}
-      </div>
-
-    </div>
-  </section>
-
-  <section class="border-t border-border/60">
-    <div class="mx-auto max-w-6xl px-5 py-14">
-      <div class="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 class="font-serif text-3xl font-semibold">Latest articles</h2>
-        <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">Browse the archive &rarr;</a>
-      </div>
-      <div class="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-        {latest.map((post) => <PostCard post={post} variant="default" headingLevel="h3" />)}
-      </div>
-    </div>
-  </section>
-
-
-  <section class="border-t border-border/60">
-    <div class="mx-auto max-w-6xl px-5 py-12">
-      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          categoryTiles.map((category) => (
-            <li>
-              <a href={`/categories/${category.slug}`} class="category-tile group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card">
-                {category.thumbnail && (
-                  <div class="aspect-[16/9] w-full overflow-hidden bg-muted">
-                    {typeof category.thumbnail === "string" ? (
-                      <img
-                        src={category.thumbnail}
-                        alt=""
-                        loading="lazy"
-                        class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                      />
-                    ) : (
-                      <Image
-                        src={category.thumbnail}
-                        alt=""
-                        loading="lazy"
-                        width={440}
-                        widths={[320, 440]}
-                        sizes="(min-width: 1024px) 340px, (min-width: 640px) 50vw, 100vw"
-                        format="webp"
-                        quality={64}
-                        class="h-full w-full rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                      />
-                    )}
-                  </div>
-                )}
-                <div class="flex flex-1 flex-col p-5">
-                  <div class="flex items-baseline justify-between gap-3">
-                    <h2 class="font-serif text-xl font-semibold group-hover:text-primary">{category.name}</h2>
-                    <span class="text-xs tabular-nums text-muted-foreground">{category.count} articles</span>
-                  </div>
-                  <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{category.blurb}</p>
-                </div>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  {
-    start.length > 0 && (
-      <section class="border-t border-border/60">
-        <div class="mx-auto max-w-6xl px-5 py-14">
-          <div class="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 class="font-serif text-3xl font-semibold">Start here</h2>
-            <a href="/blog" class="text-sm text-muted-foreground hover:text-foreground">All articles &rarr;</a>
-          </div>
-          <div class="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-            {start.map((post, index) => <PostCard post={post} eager={index === 0} />)}
-          </div>
+        <div class="ob-feature__shade"></div>
+        <div class="ob-feature__content">
+          <p class="ob-kicker">FEATURED GUIDE <span aria-hidden="true">·</span> {getCategory(featured.category)?.name} <span aria-hidden="true">·</span> {formatDate(featured.date)}</p>
+          <h2><a href={`/blog/${featured.slug}`}>{featured.title}</a></h2>
+          <p>{featured.excerpt}</p>
+          <a class="ob-feature__cta" href={`/blog/${featured.slug}`}>Read the guide <span aria-hidden="true">↗</span></a>
         </div>
       </section>
-    )
-  }
+    )}
 
-  <section class="border-t border-border/60 bg-secondary/40">
-    <div class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-3">
-      <div>
-        <h2 class="font-serif text-lg font-semibold">Answers first</h2>
-        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Guides lead with what to do or buy, then show the working so you can check it.
-        </p>
-      </div>
-      <div>
-        <h2 class="font-serif text-lg font-semibold">Links are labelled</h2>
-        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Product links are affiliate links, marked as sponsored in the page code and explained on our
-          <a href="/affiliate-disclosure" class="underline underline-offset-2 hover:text-foreground">disclosure page</a>.
-        </p>
-      </div>
-      <div>
-        <h2 class="font-serif text-lg font-semibold">Sources at the end</h2>
-        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Where a guide relies on manufacturer instructions or standards, the references are listed after the article.
-        </p>
-      </div>
-    </div>
-  </section>
+    <nav class="ob-paths" aria-label="Browse by task">
+      <a href="/categories/packaging"><span>01 / MAKE & PACK</span><strong>Small-batch packaging</strong><small>Measure, seal, label and compare equipment before ordering.</small><b>Explore packaging ↗</b></a>
+      <a href="/categories/kitchen-bath"><span>02 / FIX & FIT</span><strong>Kitchen & bath</strong><small>Find the part that fits and understand why the first fix failed.</small><b>Explore home fixes ↗</b></a>
+      <a href="/categories/laundry-fabric"><span>03 / CARE & KEEP</span><strong>Laundry & fabric</strong><small>Choose care tools and methods that protect what you own.</small><b>Explore fabric care ↗</b></a>
+    </nav>
 
-  <Newsletter />
+    {latest.length > 0 && (
+      <section class="ob-section ob-latest" aria-labelledby="latest-heading">
+        <div class="ob-section-head"><div><p class="ob-kicker">THE LATEST</p><h2 id="latest-heading">Latest stories</h2></div><a href="/blog">Browse the archive ↗</a></div>
+        <div class="ob-article-grid">{latest.map((post) => <PostCard post={post} variant="default" headingLevel="h3" />)}</div>
+      </section>
+    )}
+
+    <section class="ob-section ob-categories" aria-labelledby="category-heading">
+      <div class="ob-section-head"><div><p class="ob-kicker">EXPLORE THE LIBRARY</p><h2 id="category-heading">Find your topic</h2><p>Start with the room, material or job in front of you.</p></div></div>
+      <div class="ob-category-grid">
+        {categoryTiles.map((category, index) => <a href={`/categories/${category.slug}`} class="ob-category"><span class="ob-category__index">{String(index + 1).padStart(2, "0")}</span><div><h3>{category.name}</h3><p>{category.blurb}</p><small>{category.count} articles</small></div><span class="ob-category__arrow" aria-hidden="true">↗</span></a>)}
+      </div>
+    </section>
+
+    {start.length > 0 && (
+      <section class="ob-section ob-guides" aria-labelledby="guides-heading">
+        <div class="ob-section-head"><div><p class="ob-kicker">USEFUL FIRST READS</p><h2 id="guides-heading">Start here</h2><p>Guides that help you measure, compare and solve common problems.</p></div><a href="/blog">All articles ↗</a></div>
+        <div class="ob-article-grid">{start.slice(0, 3).map((post) => <PostCard post={post} variant="default" headingLevel="h3" />)}</div>
+      </section>
+    )}
+
+    {headlines.length > 0 && (
+      <section class="ob-in-depth" aria-labelledby="depth-heading">
+        <div class="ob-in-depth__heading"><p class="ob-kicker">EDITOR'S SELECTION</p><h2 id="depth-heading">In depth</h2><span>MORE TO EXPLORE</span></div>
+        <div class="ob-in-depth__grid"><div><p class="ob-kicker">A CLOSER LOOK</p><h3><a href={`/blog/${headlines[0].slug}`}>{headlines[0].title}</a></h3><p>{headlines[0].excerpt}</p><small>{getCategory(headlines[0].category)?.name} · {formatDate(headlines[0].date)}</small></div><ul>{headlines.slice(1).map((post) => <li><a href={`/blog/${post.slug}`}><time datetime={post.date}>{formatDate(post.date)}</time><strong>{post.title}</strong></a></li>)}</ul></div>
+      </section>
+    )}
+
+    <section class="ob-method" aria-labelledby="method-heading"><div><p class="ob-kicker">HOW WE WORK</p><h2 id="method-heading">Answers first. Evidence close behind.</h2></div><div><p>Guides lead with the practical decision, then explain the measurements, product details and sources behind it. Product links are identified and explained in our disclosure.</p><a href="/about">About Object Brief ↗</a><a href="/affiliate-disclosure">Affiliate disclosure ↗</a></div></section>
+    <Newsletter />
+  </div>
 </BaseLayout>
+
+<style>
+  .ob-home { --ob-rule: var(--color-border); --ob-green: var(--color-primary); --ob-ink: var(--color-foreground); --ob-paper: var(--color-background); }
+  .ob-intro,.ob-feature,.ob-paths,.ob-section,.ob-in-depth,.ob-method { max-width: 1220px; margin-inline: auto; }
+  .ob-kicker,.ob-paths span,.ob-paths b,.ob-category__index,.ob-in-depth__heading>span,.ob-in-depth time { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .11em; font-weight: 600; line-height: 1.5; text-transform: uppercase; }
+  .ob-kicker { color: var(--ob-green); }
+  .ob-kicker span { margin-inline: .35rem; }
+  .ob-intro { display: grid; grid-template-columns: 1.2fr .8fr; align-items: end; gap: 3rem; padding: 3.5rem 1.75rem 2.75rem; }
+  .ob-intro h1 { max-width: 720px; margin-top: .75rem; font-family: var(--font-serif); font-size: clamp(2.4rem,4vw,4.25rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.08; }
+  .ob-intro h1 em { color: var(--ob-green); font-weight: 500; }
+  .ob-intro p:not(.ob-kicker) { max-width: 670px; margin-top: 1.15rem; font-size: 1rem; line-height: 1.7; color: var(--color-muted-foreground); }
+  .ob-search label { display: block; margin-bottom: .65rem; font-size: .78rem; font-weight: 600; }
+  .ob-search>div { display: flex; min-height: 3.2rem; border: 1px solid var(--ob-rule); background: var(--color-card); }
+  .ob-search input { min-width: 0; flex: 1; padding: .8rem 1rem; background: transparent; font-size: .8rem; outline: none; }
+  .ob-search input:focus-visible { box-shadow: inset 0 0 0 2px var(--ob-green); }
+  .ob-search button { padding: 0 1.2rem; background: var(--ob-green); color: var(--color-primary-foreground); font-size: .78rem; font-weight: 700; }
+  .ob-search button span { margin-left: .4rem; }
+  .ob-feature { isolation: isolate; display: flex; position: relative; min-height: 460px; overflow: hidden; background: var(--color-secondary); }
+  .ob-feature__image,.ob-feature__shade { position: absolute; inset: 0; z-index: -1; }
+  .ob-feature__image img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  .ob-feature__shade { background: linear-gradient(90deg, color-mix(in srgb,var(--ob-paper) 98%,transparent) 0%, color-mix(in srgb,var(--ob-paper) 94%,transparent) 37%, color-mix(in srgb,var(--ob-paper) 30%,transparent) 73%, transparent 100%); }
+  .ob-feature__content { width: min(100%,670px); align-self: center; padding: 3rem 2.5rem; }
+  .ob-feature h2 { margin-top: 1.25rem; font-family: var(--font-serif); font-size: clamp(2rem,3.5vw,3.45rem); font-weight: 700; line-height: 1.13; letter-spacing: -.035em; }
+  .ob-feature h2 a:hover { color: var(--ob-green); }
+  .ob-feature__content>p:not(.ob-kicker) { max-width: 530px; margin-top: 1.2rem; color: var(--color-muted-foreground); font-size: .95rem; line-height: 1.7; }
+  .ob-feature__cta { display: inline-flex; margin-top: 1.8rem; border-bottom: 1px solid currentColor; padding-bottom: .2rem; color: var(--ob-green); font-size: .8rem; font-weight: 700; }
+  .ob-feature__cta span { margin-left: .75rem; }
+  .ob-paths { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 1.25rem 0 4.5rem; }
+  .ob-paths a { display: flex; flex-direction: column; border-top: 2px solid var(--ob-green); border-right: 1px solid var(--ob-rule); background: var(--color-card); padding: 1.4rem 1.7rem; transition: background .2s; }
+  .ob-paths a:first-child { border-left: 1px solid var(--ob-rule); }
+  .ob-paths a:hover { background: var(--color-secondary); }
+  .ob-paths span,.ob-paths b { color: var(--ob-green); }
+  .ob-paths strong { margin-top: 1.3rem; font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.2; }
+  .ob-paths small { min-height: 3rem; margin-top: .55rem; color: var(--color-muted-foreground); font-size: .82rem; line-height: 1.6; }
+  .ob-paths b { margin-top: 1.1rem; }
+  .ob-section { padding: 0 1.75rem 4.6rem; }
+  .ob-section-head { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.7rem; border-bottom: 1px solid var(--ob-rule); padding-bottom: 1.1rem; }
+  .ob-section-head h2 { margin-top: .4rem; font-family: var(--font-serif); font-size: clamp(2rem,3vw,2.7rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
+  .ob-section-head p:not(.ob-kicker) { margin-top: .5rem; color: var(--color-muted-foreground); font-size: .9rem; }
+  .ob-section-head>a { flex: none; font-size: .78rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .ob-article-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.6rem; }
+  .ob-category-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
+  .ob-category { display: flex; min-height: 180px; gap: 1.1rem; border: 1px solid var(--ob-rule); padding: 1.3rem; transition: border-color .2s,background .2s; }
+  .ob-category:hover { border-color: var(--ob-green); background: var(--color-card); }
+  .ob-category__index { color: var(--ob-green); }
+  .ob-category h3 { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+  .ob-category p { margin-top: .55rem; color: var(--color-muted-foreground); font-size: .79rem; line-height: 1.6; }
+  .ob-category small { display: block; margin-top: .8rem; font-size: .72rem; font-weight: 600; }
+  .ob-category__arrow { margin-left: auto; color: var(--ob-green); }
+  .ob-in-depth { margin-bottom: 4.6rem; padding: 2.6rem; background: #213a30; color: #f6f4ee; }
+  .ob-in-depth .ob-kicker { color: #c5decf; }
+  .ob-in-depth__heading { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 2rem; }
+  .ob-in-depth__heading h2 { font-family: var(--font-serif); font-size: 1.8rem; font-weight: 700; }
+  .ob-in-depth__heading>span { margin-left: auto; color: #c5decf; }
+  .ob-in-depth__grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 3.5rem; }
+  .ob-in-depth h3 { margin-top: .7rem; font-family: var(--font-serif); font-size: clamp(1.5rem,2.3vw,2rem); line-height: 1.25; }
+  .ob-in-depth h3 a:hover,.ob-in-depth li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ob-in-depth__grid>div>p:not(.ob-kicker) { margin-top: 1rem; color: #e0e9e2; font-size: .91rem; line-height: 1.7; }
+  .ob-in-depth small { display: block; margin-top: 1.2rem; color: #c5decf; }
+  .ob-in-depth li { border-top: 1px solid #577166; }
+  .ob-in-depth li:last-child { border-bottom: 1px solid #577166; }
+  .ob-in-depth li a { display: block; padding: .8rem 0; }
+  .ob-in-depth time { display: block; color: #c5decf; }
+  .ob-in-depth li strong { display: block; margin-top: .2rem; font-family: var(--font-serif); font-size: .98rem; line-height: 1.4; }
+  .ob-method { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-bottom: 3.5rem; border-top: 1px solid var(--ob-rule); padding: 2rem 1.75rem; }
+  .ob-method h2 { margin-top: .8rem; font-family: var(--font-serif); font-size: clamp(1.8rem,3vw,2.6rem); font-weight: 700; line-height: 1.2; }
+  .ob-method>div:last-child p { margin-bottom: 1.1rem; color: var(--color-muted-foreground); line-height: 1.7; }
+  .ob-method a { margin-right: 1.4rem; border-bottom: 1px solid currentColor; color: var(--ob-green); font-size: .8rem; font-weight: 700; }
+  @media (max-width: 900px) { .ob-intro { grid-template-columns: 1fr; gap: 1.5rem; } .ob-feature { min-height: 430px; } .ob-paths,.ob-category-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ob-paths { padding-inline: 1.75rem; gap: .7rem; } .ob-paths a { border-left: 1px solid var(--ob-rule); } .ob-article-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ob-in-depth { margin-inline: 1.75rem; } }
+  @media (max-width: 640px) { .ob-intro { padding: 2rem 1.25rem; } .ob-intro h1 { font-size: 2.6rem; } .ob-feature { min-height: 570px; } .ob-feature__image { bottom: auto; height: 49%; } .ob-feature__shade { background: linear-gradient(180deg,transparent 0%,var(--ob-paper) 49%,var(--ob-paper) 100%); } .ob-feature__content { align-self: end; padding: 16rem 1.25rem 2rem; } .ob-feature h2 { font-size: 2rem; } .ob-feature__content>p:not(.ob-kicker) { font-size: .87rem; } .ob-paths,.ob-category-grid,.ob-article-grid,.ob-in-depth__grid,.ob-method { grid-template-columns: 1fr; } .ob-paths { padding: .8rem 1.25rem 3.5rem; } .ob-paths a { padding: 1.2rem; } .ob-paths strong { margin-top: .7rem; } .ob-paths small { min-height: 0; } .ob-section { padding: 0 1.25rem 3.5rem; } .ob-section-head { align-items: start; flex-direction: column; gap: .6rem; } .ob-article-grid { gap: 1.8rem; } .ob-category { min-height: 0; } .ob-in-depth { margin: 0 1.25rem 3.5rem; padding: 1.5rem; } .ob-in-depth__heading { flex-wrap: wrap; } .ob-in-depth__heading>span { display: none; } .ob-in-depth__grid { gap: 1.6rem; } .ob-method { margin: 0 1.25rem 2rem; padding: 1.5rem 0; gap: 1.2rem; } }
+</style>
